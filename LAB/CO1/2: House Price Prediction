@@ -1,0 +1,47 @@
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+import matplotlib.pyplot as plt
+np.random.seed(42)
+tf.random.set_seed(42)
+num_samples = 300
+area = np.random.uniform(600, 3500, num_samples)
+bedrooms = np.random.randint(1, 6, num_samples)
+age = np.random.uniform(0, 40, num_samples)
+price = (0.04 * area) + (8.5 * bedrooms) - (0.6 * age) + np.random.normal(0, 5, num_samples)
+X = np.column_stack((area / 3500.0, bedrooms / 5.0, age / 40.0))
+y = price / np.max(price)
+def create_model():
+    model = keras.Sequential([
+        keras.Input(shape=(3,)),
+        layers.Dense(16, activation='relu'),
+        layers.Dense(8, activation='relu'),
+        layers.Dense(1)
+    ])
+    return model
+learning_rates = [0.5, 0.05, 0.002]
+labels = [
+    'High LR = 0.5 (Fast drop, heavy fluctuations)',
+    'Medium LR = 0.05 (Balanced speed & stability)',
+    'Small LR = 0.002 (Very stable, slow convergence)'
+]
+colors = ['red', 'green', 'blue']
+loss_history = {}
+for lr in learning_rates:
+    tf.random.set_seed(42)
+    model = create_model()
+    model.compile(optimizer=keras.optimizers.SGD(learning_rate=lr), loss='mse')
+    history = model.fit(X, y, epochs=80, batch_size=16, verbose=0)
+    loss_history[lr] = np.array(history.history['loss'])
+    print(f"Learning Rate {lr:<6} -> Final Loss: {loss_history[lr][-1]:.6f}")
+plt.figure(figsize=(10, 5))
+for lr, label, color in zip(learning_rates, labels, colors):
+    plt.plot(loss_history[lr], label=label, color=color, linewidth=1.8, alpha=0.85)
+plt.title('House Price Prediction: Effect of Learning Rate on SGD Convergence')
+plt.xlabel('Epochs')
+plt.ylabel('Mean Squared Error (Loss)')
+plt.ylim(0, 0.12)  # Focuses y-axis so fluctuations and convergence speed are clearly visible
+plt.legend()
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.show()
