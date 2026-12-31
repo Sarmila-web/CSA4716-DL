@@ -1,0 +1,55 @@
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+import matplotlib.pyplot as plt
+np.random.seed(42)
+tf.random.set_seed(42)
+num_samples = 400
+age = np.random.uniform(25, 80, num_samples)
+bp = np.random.uniform(90, 180, num_samples)
+cholesterol = np.random.uniform(150, 300, num_samples)
+glucose = np.random.uniform(70, 220, num_samples)
+risk_score = (0.35 * age) + (0.25 * bp) + (0.15 * cholesterol) + (0.25 * glucose) + np.random.normal(0, 6, num_samples)
+y = np.digitize(risk_score, bins=[np.percentile(risk_score, 33), np.percentile(risk_score, 66)])
+X = np.column_stack((age / 80.0, bp / 180.0, cholesterol / 300.0, glucose / 220.0))
+def create_model():
+    model = keras.Sequential([
+        keras.Input(shape=(4,)),
+        layers.Dense(32, activation='relu'),
+        layers.Dense(16, activation='relu'),
+        layers.Dense(3, activation='softmax')  # 3 risk categories
+    ])
+    return model
+epochs = 80
+tf.random.set_seed(42)
+model_gd = create_model()
+model_gd.compile(
+    optimizer=keras.optimizers.SGD(learning_rate=0.05),
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+history_gd = model_gd.fit(X, y, epochs=epochs, batch_size=num_samples, verbose=0)
+tf.random.set_seed(42)
+model_adam = create_model()
+model_adam.compile(
+    optimizer=keras.optimizers.Adam(learning_rate=0.05),
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+history_adam = model_adam.fit(X, y, epochs=epochs, batch_size=32, verbose=0)
+loss_gd = np.array(history_gd.history['loss'])
+loss_adam = np.array(history_adam.history['loss'])
+print(f"Epoch 10 Loss -> Gradient Descent: {loss_gd[9]:.4f} | Adam: {loss_adam[9]:.4f}")
+print(f"Epoch 40 Loss -> Gradient Descent: {loss_gd[39]:.4f} | Adam: {loss_adam[39]:.4f}")
+print(f"Final Loss    -> Gradient Descent: {loss_gd[-1]:.4f} | Adam: {loss_adam[-1]:.4f}")
+epochs_range = np.arange(1, epochs + 1)
+plt.figure(figsize=(10, 5))
+plt.plot(epochs_range, loss_gd, label='Ordinary Gradient Descent (Slow Descent)', color='blue', linewidth=2)
+plt.plot(epochs_range, loss_adam, label='Adam Optimizer (Rapid Convergence)', color='purple', linewidth=2)
+plt.title('Disease Risk Classification: Gradient Descent vs. Adam Convergence')
+plt.xlabel('Epochs')
+plt.ylabel('Categorical Cross-Entropy Loss')
+plt.legend()
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.show()
