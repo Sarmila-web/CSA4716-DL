@@ -1,0 +1,56 @@
+import numpy as np
+import tensorflow as tf
+from tensorflow import keras
+from tensorflow.keras import layers
+import matplotlib.pyplot as plt
+np.random.seed(42)
+tf.random.set_seed(42)
+(X_train, y_train), (X_test, y_test) = keras.datasets.mnist.load_data()
+X_train = X_train.reshape(-1, 784).astype("float32") / 255.0
+X_test = X_test.reshape(-1, 784).astype("float32") / 255.0
+X_train_sub, y_train_sub = X_train[:10000], y_train[:10000]
+def create_model():
+    model = keras.Sequential([
+        keras.Input(shape=(784,)),
+        layers.Dense(128, activation='relu'),
+        layers.Dense(64, activation='relu'),
+        layers.Dense(10, activation='softmax')  # 10 output classes for digits 0-9
+    ])
+    return model
+epochs = 20
+batch_size = 64
+learning_rate = 0.01
+tf.random.set_seed(42)
+model_sgd = create_model()
+model_sgd.compile(
+    optimizer=keras.optimizers.SGD(learning_rate=learning_rate, momentum=0.0),
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+history_sgd = model_sgd.fit(X_train_sub, y_train_sub, epochs=epochs, batch_size=batch_size, verbose=0)
+tf.random.set_seed(42)
+model_momentum = create_model()
+model_momentum.compile(
+    optimizer=keras.optimizers.SGD(learning_rate=learning_rate, momentum=0.9),
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+history_momentum = model_momentum.fit(X_train_sub, y_train_sub, epochs=epochs, batch_size=batch_size, verbose=0)
+loss_sgd = np.array(history_sgd.history['loss'])
+loss_momentum = np.array(history_momentum.history['loss'])
+loss_diff = loss_sgd - loss_momentum
+print(f"Epoch 1 Loss  -> SGD: {loss_sgd[0]:.4f} | Momentum: {loss_momentum[0]:.4f}")
+print(f"Epoch 10 Loss -> SGD: {loss_sgd[9]:.4f} | Momentum: {loss_momentum[9]:.4f}")
+print(f"Final Loss    -> SGD: {loss_sgd[-1]:.4f} | Momentum: {loss_momentum[-1]:.4f}")
+print(f"Average Loss Reduction with Momentum: {np.mean(loss_diff):.4f}")
+epochs_range = np.arange(1, epochs + 1)
+plt.figure(figsize=(10, 5))
+plt.plot(epochs_range, loss_sgd, label='Standard SGD (Slower Convergence)', marker='o', color='blue', linewidth=2)
+plt.plot(epochs_range, loss_momentum, label='SGD with Momentum = 0.9 (Faster Convergence)', marker='s', color='green', linewidth=2)
+plt.title('Handwritten Digit Classification: SGD vs. Momentum Convergence')
+plt.xlabel('Epochs')
+plt.ylabel('Categorical Cross-Entropy Loss')
+plt.xticks(epochs_range)
+plt.legend()
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.show()
